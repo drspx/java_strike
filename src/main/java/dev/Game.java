@@ -278,10 +278,10 @@ public class Game implements Runnable {
         GameRenderer.drawAimLine(g2, player, display.getMouse().point);
         myTeam = GameRenderer.drawRemotePlayers(g2, client, player, gameMode);
 
-        GameRenderer.drawScoreboard(g2, client, gameMode);
-
         // Fog of war overlay
         GameRenderer.drawFogOverlay(g2, client, player, display.getCanvas().getWidth(), display.getCanvas().getHeight());
+
+        GameRenderer.drawScoreboard(g2, client, gameMode);
 
         if (gameMode == GameMode.DEATHMATCH) {
             int seconds = isServer ? remainingSeconds : client.getRemainingSeconds();
