@@ -23,6 +23,10 @@ java -jar java_strike.jar
 - Java 11+ installeret
 - Ca. 50MB ledig plads
 
+## 🧭 Startmenu
+
+Ved opstart vælger du navn, om du vil **hoste** eller **joine** (IP), spiltilstand, antal **bots** (0-8) og om **fog of war** skal være slået til. Dine valg huskes til næste gang.
+
 ## 🎯 Game Controls
 
 | Key/Action | Beskrivelse |
@@ -30,7 +34,8 @@ java -jar java_strike.jar
 | **WASD** | Bevægelse |
 | **Mouse** | Sigte |
 | **Left Click** | Skyd |
-| **Space** | Interaktion (bombefjernelse) |
+| **E** | Interaktion (plant/defuse bombe) |
+| **F** | Slå fog of war til/fra (kun host) |
 | **B** | Tilføj en bot (kun host) |
 | **R** | Restart match |
 | **ESC** | Afslut |
@@ -64,6 +69,9 @@ Byg projektet med Maven eller bygg dit jar direkte:
 ```bash
 # From project root
 mvn package
+
+# Kør tests
+mvn test
 
 # Or run directly with javac/jar
 ```

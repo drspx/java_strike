@@ -5,7 +5,6 @@ import dev.network.Client;
 import dev.network.Server;
 import dev.network.User;
 
-import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferStrategy;
 import java.util.ArrayList;
@@ -52,6 +51,7 @@ public class Game implements Runnable {
     private boolean bombRoundStarted = false;
     private byte myTeam = -1;
     private BotController bots;
+    private String username = System.getProperty("user.name");
     private List<Obstacle> obstacles = new ArrayList<>();
     private List<MovingObstacle> movingObstacles = new ArrayList<>();
 
@@ -80,22 +80,12 @@ public class Game implements Runnable {
     }
 
     private void init() {
-        int result = JOptionPane.showConfirmDialog(null, "Host?", "Host or Join?", JOptionPane.YES_NO_CANCEL_OPTION);
-        String host = null;
-        if (result == JOptionPane.NO_OPTION) {
-            host = JOptionPane.showInputDialog("type ip of host");
-            isServer = false;
-        }
-        if (result == JOptionPane.CANCEL_OPTION) System.exit(0);
-
-        if (isServer) {
-            String[] modes = {"Deathmatch", "Bomb Defusal"};
-            int modeChoice = JOptionPane.showOptionDialog(null, "Select Game Mode", "Game Mode",
-                    JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, modes, modes[0]);
-            if (modeChoice == 1) {
-                gameMode = GameMode.BOMB_DEFUSAL;
-            }
-        }
+        StartMenu.Config config = StartMenu.show();
+        if (config == null) System.exit(0);
+        isServer = config.host();
+        username = config.name();
+        String host = config.address();
+        if (isServer) gameMode = config.mode();
 
         if (gameMode == GameMode.BOMB_DEFUSAL) {
             MapBuilder.buildBombDefusalMap(obstacles);
@@ -104,6 +94,7 @@ public class Game implements Runnable {
             MapBuilder.buildDeathmatchMap(obstacles, movingObstacles);
         }
 
+        player = Player.spawn(obstacles);
         netInit(host);
 
         if (isServer) {
@@ -116,6 +107,8 @@ public class Game implements Runnable {
             };
             if (gameMode == GameMode.BOMB_DEFUSAL) server.setBombActionListener(bombListener);
             bots = new BotController(obstacles, movingObstacles, bombListener);
+            for (int i = 0; i < config.bots(); i++) bots.addBot(server);
+            server.setFogOfWarEnabled(config.fog());
         }
 
         display = new Display(title, width, height);
@@ -185,7 +178,7 @@ public class Game implements Runnable {
         }
 
         totalTicks++;
-        client.sendPosition(System.getProperty("user.name"), player.getPosX(), player.getPosY());
+        client.sendPosition(username, player.getPosX(), player.getPosY());
         client.tick();
     }
 
@@ -281,8 +274,9 @@ public class Game implements Runnable {
             GameRenderer.drawBombSite(g2, bombState, isServer, client);
         }
 
-        GameRenderer.drawObstacles(g2, obstacles, movingObstacles, client, player);
-        GameRenderer.drawBullets(g2, client.getBulletQueue(), client, player);
+        GameRenderer.updateVisibility(client, player, obstacles, movingObstacles);
+        GameRenderer.drawObstacles(g2, obstacles, movingObstacles);
+        GameRenderer.drawBullets(g2, client.getBulletQueue());
         GameRenderer.drawLocalPlayer(g2, player, myTeam, gameMode, display.getMouse().point);
         GameRenderer.drawAimLine(g2, player, display.getMouse().point);
         myTeam = GameRenderer.drawRemotePlayers(g2, client, player, gameMode);
@@ -309,7 +303,7 @@ public class Game implements Runnable {
         if (client.isFogOfWarEnabled()) {
             g2.setFont(new Font("Monospaced", Font.BOLD, 11));
             g2.setColor(new Color(255, 100, 100));
-            g2.drawString("[FOG OF WAR: ON] Press F to disable", 10, Launcher.height - 10);
+            g2.drawString(isServer ? "[FOG OF WAR: ON] Press F to disable" : "[FOG OF WAR: ON]", 10, Launcher.height - 10);
         }
 
         bs.show();

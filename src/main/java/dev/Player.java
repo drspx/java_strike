@@ -17,7 +17,17 @@ public class Player extends Entity {
     }
 
     public Player() {
-        super((float) (Math.random() * Launcher.width), (float) (Math.random() * Launcher.width), width, height);
+        super((float) (Math.random() * Launcher.width), (float) (Math.random() * Launcher.height), width, height);
+    }
+
+    /** A player at a random spot on screen that is not inside any obstacle. */
+    public static Player spawn(List<Obstacle> obstacles) {
+        Player p = new Player();
+        do {
+            p.setPosX(width + (float) Math.random() * (Launcher.width - 20 - width));
+            p.setPosY(height + (float) Math.random() * (Launcher.height - 20 - height));
+        } while (GameLogic.playerHitObstacle(p, obstacles));
+        return p;
     }
 
 
