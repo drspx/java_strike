@@ -27,6 +27,7 @@ public class Game implements Runnable {
     private boolean running = false;
     private Thread thread;
     private Player player = new Player();
+    private final Weapon weapon = new Weapon();
     // Deathmatch timer
     private boolean matchStarted = false;
     private long matchStartTime = 0;
@@ -130,8 +131,13 @@ public class Game implements Runnable {
             
             if (display.getMouse().leftClick) {
                 display.getMouse().leftClick = false;
-                Bullet b = new Bullet(player, display.getMouse().point.x, display.getMouse().point.y);
-                client.sendBullet(b);
+                if (weapon.tryFire()) {
+                    client.sendBullet(new Bullet(player, display.getMouse().point.x, display.getMouse().point.y));
+                }
+            }
+            if (display.getKeyboard().reload) {
+                display.getKeyboard().reload = false;
+                if (weapon.startReload()) client.sendReload();
             }
             if (display.getKeyboard().interact && gameMode == GameMode.BOMB_DEFUSAL) {
                 display.getKeyboard().interact = false;
@@ -224,6 +230,20 @@ public class Game implements Runnable {
             bombRoundStarted = true;
             startNewBombRound();
         }
+        if (bombRoundStarted && server.getClientCount() < 2) {
+            // Not enough players left: wait for more instead of scoring rounds nobody can win
+            bombRoundStarted = false;
+            roundOver = false;
+            bombState.reset((byte) 0);
+            return;
+        }
+        if (bombRoundStarted && !roundOver) {
+            GameLogic.assignLateJoiners(server);
+            if (GameLogic.hasEmptyTeam(server)) {
+                startNewBombRound(); // rebalance teams without scoring the round
+                return;
+            }
+        }
         if (!bombRoundStarted || roundOver) {
             if (roundOver && System.currentTimeMillis() - roundOverTime > 5000) {
                 startNewBombRound();
@@ -295,6 +315,7 @@ public class Game implements Runnable {
                     tRoundWins, ctRoundWins, roundResultMessage, roundOverTime);
         }
 
+        GameRenderer.drawAmmo(g2, weapon);
         GameRenderer.drawFPS(g2, fps);
 
         // Fog of war toggle indicator
@@ -348,6 +369,10 @@ public class Game implements Runnable {
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
+    }
+
+    public Weapon getWeapon() {
+        return weapon;
     }
 
     public Player getPlayer() {

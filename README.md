@@ -38,7 +38,8 @@ Ved opstart vælger du navn, om du vil **hoste** eller **joine** (IP), spiltilst
 | **E** | Interaktion (plant/defuse bombe) |
 | **F** | Slå fog of war til/fra (kun host) |
 | **B** | Tilføj en bot (kun host) |
-| **R** | Restart match |
+| **R** | Reload (12 rounds, 1.5 s reload, 0.25 s between shots) |
+| **F5** | Restart match (host) |
 | **ESC** | Afslut |
 
 ## 🔧 Teknisk Information

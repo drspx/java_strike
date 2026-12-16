@@ -152,9 +152,30 @@ public final class GameLogic {
             if (!u.isDead || now - u.diedAt < Spawns.RESPAWN_DELAY_MS) continue;
             float[] s = Spawns.pick(sites, u, true, server, obstacles, moving, null);
             u.isDead = false;
+            u.weapon.refill();
             u.protectFor(Spawns.PROTECTION_MS);
             server.teleport(u, s[0], s[1]);
         }
+    }
+
+    /** Players without a team (joined mid-round) join the smaller team and watch until the next round. */
+    public static void assignLateJoiners(Server server) {
+        int[] size = new int[2];
+        for (User u : server.getUsers()) if (u.team >= 0) size[u.team]++;
+        for (User u : server.getUsers()) {
+            if (u.team >= 0) continue;
+            u.team = (byte) (size[0] <= size[1] ? 0 : 1);
+            size[u.team]++;
+            u.isDead = true;
+            u.diedAt = System.currentTimeMillis();
+        }
+    }
+
+    /** True when a team has no players left, so a round can't be played fairly. */
+    public static boolean hasEmptyTeam(Server server) {
+        int[] size = new int[2];
+        for (User u : server.getUsers()) if (u.team >= 0) size[u.team]++;
+        return size[0] == 0 || size[1] == 0;
     }
 
     public static String findMatchWinner(Server server) {
@@ -230,6 +251,7 @@ public final class GameLogic {
         List<float[]> taken = new java.util.ArrayList<>();
         for (User u : server.getUsers()) {
             u.protectFor(Spawns.PROTECTION_MS);
+            u.weapon.refill();
             float[] s = Spawns.pick(MapBuilder.teamSpawns(u.team == 0 ? 0 : 1), u, false, server,
                     obstacles, moving, taken);
             server.teleport(u, s[0], s[1]);

@@ -2,6 +2,7 @@ package dev.network;
 
 import dev.Entity;
 import dev.Player;
+import dev.Weapon;
 
 import java.net.InetAddress;
 
@@ -15,6 +16,7 @@ public class User extends Entity {
     public long ignorePositionUntil = 0;
     public long invulnerableUntil = 0;
     public long diedAt = 0;
+    public final Weapon weapon = new Weapon();
     //Server side
     private InetAddress address;
     private int port;

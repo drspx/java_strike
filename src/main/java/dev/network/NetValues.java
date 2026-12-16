@@ -10,6 +10,7 @@ public final class NetValues {
 
     // Server moves a player (round spawn, wall push-back): [14][x:4][y:4]
     public static final int PACKET_TELEPORT = 14;
+    public static final int PACKET_RELOAD = 15;
 
     // How long the server ignores a client's own position after teleporting it, so stale updates can't undo it
     public static final int TELEPORT_GRACE_MS = 300;

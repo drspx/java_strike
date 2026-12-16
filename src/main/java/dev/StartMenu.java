@@ -125,7 +125,7 @@ public final class StartMenu {
         root.add(section("Controls", new JLabel("<html>"
                 + "<b>WASD</b> move &nbsp; <b>Mouse</b> aim &nbsp; <b>Left click</b> shoot<br>"
                 + "<b>E</b> plant / defuse (Bomb Defusal) &nbsp; <b>ESC</b> quit<br>"
-                + "Host only: <b>B</b> add a bot &nbsp; <b>F</b> toggle fog &nbsp; <b>R</b> restart match"
+                + "Host only: <b>B</b> add a bot &nbsp; <b>F</b> toggle fog &nbsp; <b>F5</b> restart match"
                 + "</html>")));
 
         root.add(Box.createVerticalStrut(6));

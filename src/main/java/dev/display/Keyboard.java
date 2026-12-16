@@ -6,7 +6,7 @@ import java.awt.event.KeyEvent;
 
 public class Keyboard extends KeyAdapter {
 
-    public boolean up, down, left, right, escape, botSpawn, restart, interact, fogOfWarToggle;
+    public boolean up, down, left, right, escape, botSpawn, restart, reload, interact, fogOfWarToggle;
 
     @Override
     public void keyPressed(KeyEvent k) {
@@ -28,8 +28,11 @@ public class Keyboard extends KeyAdapter {
         if (k.getKeyCode() == KeyEvent.VK_B) {
             botSpawn = true;
         }
-        if (k.getKeyCode() == KeyEvent.VK_R) {
+        if (k.getKeyCode() == KeyEvent.VK_F5) {
             restart = true;
+        }
+        if (k.getKeyCode() == KeyEvent.VK_R) {
+            reload = true;
         }
         if (k.getKeyCode() == KeyEvent.VK_E) {
             interact = true;
@@ -57,8 +60,11 @@ public class Keyboard extends KeyAdapter {
         if (k.getKeyCode() == KeyEvent.VK_ESCAPE) {
             escape = false;
         }
-        if (k.getKeyCode() == KeyEvent.VK_R) {
+        if (k.getKeyCode() == KeyEvent.VK_F5) {
             restart = false;
+        }
+        if (k.getKeyCode() == KeyEvent.VK_R) {
+            reload = false;
         }
         if (k.getKeyCode() == KeyEvent.VK_E) {
             interact = false;
