@@ -94,4 +94,26 @@ public final class MapBuilder {
         int H = Launcher.height;
         return new BombState(W * 0.7f, H * 0.02f, W * 0.2f, H * 0.25f);
     }
+
+    /** Spawn sites for deathmatch: open floor away from the moving obstacle lanes. */
+    public static List<float[]> deathmatchSpawns() {
+        float W = Launcher.width, H = Launcher.height;
+        return List.of(
+                new float[]{W * 0.08f, H * 0.5f}, new float[]{W * 0.92f, H * 0.5f},
+                new float[]{W * 0.25f, H * 0.18f}, new float[]{W * 0.75f, H * 0.18f},
+                new float[]{W * 0.25f, H * 0.85f}, new float[]{W * 0.75f, H * 0.85f},
+                new float[]{W * 0.08f, H * 0.2f}, new float[]{W * 0.92f, H * 0.8f});
+    }
+
+    /** Spawn sites inside the T (left) or CT (right) enclosure of the bomb defusal map. */
+    public static List<float[]> teamSpawns(int team) {
+        List<float[]> pts = new java.util.ArrayList<>();
+        float baseX = team == 0 ? 25 : Launcher.width - 85;
+        for (int ix = 0; ix < 3; ix++) {
+            for (int iy = 0; iy < 4; iy++) {
+                pts.add(new float[]{baseX + ix * 25, 320 + iy * 60});
+            }
+        }
+        return pts;
+    }
 }

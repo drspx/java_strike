@@ -13,6 +13,8 @@ public class User extends Entity {
     public boolean hasBomb = false;
     public boolean isBot = false;
     public long ignorePositionUntil = 0;
+    public long invulnerableUntil = 0;
+    public long diedAt = 0;
     //Server side
     private InetAddress address;
     private int port;
@@ -38,6 +40,14 @@ public class User extends Entity {
 
     public long lastConfirmationOfLife() {
         return lastAlive;
+    }
+
+    public void protectFor(long ms) {
+        invulnerableUntil = System.currentTimeMillis() + ms;
+    }
+
+    public boolean isProtected() {
+        return System.currentTimeMillis() < invulnerableUntil;
     }
 
     public String getUsername() {

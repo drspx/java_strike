@@ -50,6 +50,7 @@ class BotControllerTest {
         BotController controller = new BotController(obstacles, moving, (id, action) -> { });
         controller.addBot(server);
         controller.addBot(server);
+        server.getUsers().forEach(u -> u.invulnerableUntil = 0);
         server.getUsers().get(0).setPosX(300);
         server.getUsers().get(0).setPosY(300);
         server.getUsers().get(1).setPosX(500);
