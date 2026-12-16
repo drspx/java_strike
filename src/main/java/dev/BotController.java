@@ -54,6 +54,7 @@ public class BotController {
             cell = rnd.nextInt(blocked.length);
         } while (blocked[cell]);
         User bot = server.addBot("Bot " + (++botCount), (cell % cols) * CELL, (cell / cols) * CELL);
+        bot.protectFor(Spawns.PROTECTION_MS);
         states.put(bot.getId(), new State());
     }
 

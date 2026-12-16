@@ -15,11 +15,6 @@ public class Game implements Runnable {
     //Networking
     private static final int PORT = 4890;
     private static final int MATCH_DURATION_SECONDS = 60;
-    // Spawn areas for bomb defusal
-    private static final float T_SPAWN_X = 50;
-    private static final float T_SPAWN_Y = 400;
-    private static final float CT_SPAWN_X = Launcher.width - 100;
-    private static final float CT_SPAWN_Y = 400;
     private static Game instance = null;
     public int width, height;
     public String title;
@@ -173,6 +168,9 @@ public class Game implements Runnable {
             server.broadCastBullets();
             server.tick();
 
+            if (gameMode == GameMode.DEATHMATCH && !matchOver) {
+                GameLogic.tickRespawns(server, obstacles, movingObstacles);
+            }
             tickDeathmatchTimer();
             tickBombDefusalMode();
         }
@@ -246,7 +244,7 @@ public class Game implements Runnable {
     private void startNewBombRound() {
         roundOver = false;
         roundResultMessage = "";
-        GameLogic.resetRound(server, bombState, T_SPAWN_X, T_SPAWN_Y, CT_SPAWN_X, CT_SPAWN_Y);
+        GameLogic.resetRound(server, bombState, obstacles, movingObstacles);
     }
 
     private void endBombRound(byte winningTeam, String message) {

@@ -1,5 +1,6 @@
 package dev.network;
 
+import dev.Spawns;
 import dev.BombState;
 import dev.Bullet;
 import dev.Game;
@@ -54,6 +55,7 @@ public class Server {
 
         User u = new User(packet.getAddress(), username, idIncrementer++, x, y);
         u.setPort(packet.getPort());
+        u.protectFor(Spawns.PROTECTION_MS);
         clients.add(u);
         // Send current fog of war state to new client
         broadcastFogOfWar();

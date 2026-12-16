@@ -20,9 +20,9 @@ public final class GameLogic {
             // Check if bullet hit any player
             for (User user : server.getUsers()) {
                 if (user.getId() == bullet.getId()) continue;
-                if (bullet.collides(user) && !user.isDead) {
+                if (bullet.collides(user) && !user.isDead && !user.isProtected()) {
                     System.out.println(server.getUserNameFromId(bullet.getId()) + " hit " + user.getUsername());
-                    user.isDead = true;
+                    kill(user);
                     user.deaths++;
                     byte shooterId = bullet.getId();
                     for (User shooter : server.getUsers()) {
@@ -131,11 +131,29 @@ public final class GameLogic {
     public static void checkMovingObstaclePlayerCollision(List<MovingObstacle> movingObstacles, Server server) {
         for (MovingObstacle mo : movingObstacles) {
             for (User user : server.getUsers()) {
-                if (!user.isDead && mo.collides(user)) {
+                if (!user.isDead && !user.isProtected() && mo.collides(user)) {
                     System.out.println(user.getUsername() + " was killed by a moving obstacle");
-                    user.isDead = true;
+                    kill(user);
                 }
             }
+        }
+    }
+
+    private static void kill(User user) {
+        user.isDead = true;
+        user.diedAt = System.currentTimeMillis();
+    }
+
+    /** Deathmatch: bring dead players back after a short delay at a safe spawn site, with spawn protection. */
+    public static void tickRespawns(Server server, List<Obstacle> obstacles, List<MovingObstacle> moving) {
+        long now = System.currentTimeMillis();
+        List<float[]> sites = MapBuilder.deathmatchSpawns();
+        for (User u : server.getUsers()) {
+            if (!u.isDead || now - u.diedAt < Spawns.RESPAWN_DELAY_MS) continue;
+            float[] s = Spawns.pick(sites, u, true, server, obstacles, moving, null);
+            u.isDead = false;
+            u.protectFor(Spawns.PROTECTION_MS);
+            server.teleport(u, s[0], s[1]);
         }
     }
 
@@ -193,30 +211,28 @@ public final class GameLogic {
             if (u.team == 1 && !u.isDead) anyCTAlive = true;
         }
 
-        if (!anyTAlive && bombState.getState() < BombState.STATE_PLANTED) {
-            return 1; // CT wins
+        boolean planted = bombState.getState() >= BombState.STATE_PLANTED;
+        if (!anyCTAlive && (planted || anyTAlive)) {
+            return 0; // T wins: no one is left to defuse
         }
-        if (!anyCTAlive && bombState.getState() < BombState.STATE_PLANTED) {
-            return 0; // T wins
+        if (!anyTAlive && !planted) {
+            return 1; // CT wins
         }
 
         return -1; // no winner yet
     }
 
     public static void resetRound(Server server, BombState bombState,
-                                  float tSpawnX, float tSpawnY,
-                                  float ctSpawnX, float ctSpawnY) {
+                                  List<Obstacle> obstacles, List<MovingObstacle> moving) {
+        for (User u : server.getUsers()) u.isDead = false; // revive first so a carrier can be picked
         server.assignTeams();
         server.assignBombCarrier();
+        List<float[]> taken = new java.util.ArrayList<>();
         for (User u : server.getUsers()) {
-            u.isDead = false;
-            if (u.team == 0) {
-                server.teleport(u, tSpawnX + (float) (Math.random() * 60),
-                        tSpawnY + (float) (Math.random() * 80 - 40));
-            } else {
-                server.teleport(u, ctSpawnX + (float) (Math.random() * 60),
-                        ctSpawnY + (float) (Math.random() * 80 - 40));
-            }
+            u.protectFor(Spawns.PROTECTION_MS);
+            float[] s = Spawns.pick(MapBuilder.teamSpawns(u.team == 0 ? 0 : 1), u, false, server,
+                    obstacles, moving, taken);
+            server.teleport(u, s[0], s[1]);
         }
         byte carrierId = 0;
         for (User u : server.getUsers()) {

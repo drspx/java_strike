@@ -6,8 +6,9 @@
 
 - **Multiplayer支持**: Vær vært eller joined spil via LAN
 - **To spiltilstande**:
-  - **Deathmatch**: Dødskamp til 60 sekunder. Flest drab vinder!
+  - **Deathmatch**: Dødskamp til 60 sekunder. Flest drab vinder! Døde spillere respawner efter 3 sek.
   - **Bomb Defusal**: Team-baseret bombefjernelse (Terrorister vs Counter-Terrorister)
+- **Spawn-sites**: Faste spawn-punkter, valgt uden for fjendens synsfelt, med 2,5 sek. spawn-beskyttelse mod spawn-camping
 - **Realistisk gameplay**: Bevægelige forhindringer, spawn-zoner, mållinje
 - **FPS-overvågning**: Se din framerate i live
 
