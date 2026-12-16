@@ -12,6 +12,7 @@ public class User extends Entity {
     public byte team = -1; // -1=none, 0=T, 1=CT
     public boolean hasBomb = false;
     public boolean isBot = false;
+    public long ignorePositionUntil = 0;
     //Server side
     private InetAddress address;
     private int port;

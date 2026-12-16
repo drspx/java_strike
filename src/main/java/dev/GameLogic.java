@@ -73,11 +73,9 @@ public final class GameLogic {
                 if (collides(user, obs)) {
                     // Push player back to spawn
                     if (user.team == 0) {
-                        user.setPosX(50);
-                        user.setPosY(400);
+                        server.teleport(user, 50, 400);
                     } else {
-                        user.setPosX(Launcher.width - 100);
-                        user.setPosY(400);
+                        server.teleport(user, Launcher.width - 100, 400);
                     }
                     break;
                 }
@@ -213,11 +211,11 @@ public final class GameLogic {
         for (User u : server.getUsers()) {
             u.isDead = false;
             if (u.team == 0) {
-                u.setPosX(tSpawnX + (float) (Math.random() * 60));
-                u.setPosY(tSpawnY + (float) (Math.random() * 80 - 40));
+                server.teleport(u, tSpawnX + (float) (Math.random() * 60),
+                        tSpawnY + (float) (Math.random() * 80 - 40));
             } else {
-                u.setPosX(ctSpawnX + (float) (Math.random() * 60));
-                u.setPosY(ctSpawnY + (float) (Math.random() * 80 - 40));
+                server.teleport(u, ctSpawnX + (float) (Math.random() * 60),
+                        ctSpawnY + (float) (Math.random() * 80 - 40));
             }
         }
         byte carrierId = 0;

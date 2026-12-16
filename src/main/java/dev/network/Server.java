@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static dev.network.NetValues.PACKET_FOG_OF_WAR;
+import static dev.network.NetValues.PACKET_TELEPORT;
+import static dev.network.NetValues.TELEPORT_GRACE_MS;
 import static dev.network.NetValues.TIMEOUT;
 
 public class Server {
@@ -72,9 +74,13 @@ public class Server {
         for (User u : clients) {
             if (packet.getAddress().equals(u.getAddress())) {
 
+                u.confirmAlive();
+                if (System.currentTimeMillis() < u.ignorePositionUntil) {
+                    broadcastPosition(u, u.getPosX(), u.getPosY(), username);
+                    break;
+                }
                 u.setPosX(x);
                 u.setPosY(y);
-                u.confirmAlive();
                 broadcastPosition(u, x, y, username);
                 break;
             }
@@ -394,6 +400,19 @@ public class Server {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    /** Server-authoritative move. The client is told to jump there and its stale position updates are ignored briefly. */
+    public void teleport(User u, float x, float y) {
+        u.setPosX(x);
+        u.setPosY(y);
+        if (u.isBot) return;
+        u.ignorePositionUntil = System.currentTimeMillis() + TELEPORT_GRACE_MS;
+        byte[] data = new byte[9];
+        data[0] = PACKET_TELEPORT;
+        System.arraycopy(ByteBuffer.allocate(4).putFloat(x).array(), 0, data, 1, 4);
+        System.arraycopy(ByteBuffer.allocate(4).putFloat(y).array(), 0, data, 5, 4);
+        sendTo(u, data);
     }
 
     public User addBot(String name, float x, float y) {

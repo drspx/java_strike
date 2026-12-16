@@ -2,6 +2,7 @@ package dev.network;
 
 import dev.Bullet;
 import dev.Game;
+import dev.Player;
 
 import java.io.IOException;
 import java.net.*;
@@ -12,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import static dev.network.NetValues.PACKET_FOG_OF_WAR;
+import static dev.network.NetValues.PACKET_TELEPORT;
 import static dev.network.NetValues.TIMEOUT;
 
 public class Client {
@@ -99,6 +101,9 @@ public class Client {
                                 break;
                             case 13:
                                 receiveFogOfWar(packet);
+                                break;
+                            case PACKET_TELEPORT:
+                                receiveTeleport(packet);
                                 break;
                         }
 
@@ -190,6 +195,14 @@ public class Client {
 
     public long getRoundResultTime() {
         return roundResultTime;
+    }
+
+    private void receiveTeleport(DatagramPacket packet) {
+        byte[] data = packet.getData();
+        Player p = Game.getInstance().getPlayer();
+        p.setPosX(ByteBuffer.wrap(data, 1, 4).getFloat());
+        p.setPosY(ByteBuffer.wrap(data, 5, 4).getFloat());
+        p.isDead = false; // the server only teleports living players (round start / respawn)
     }
 
     private void receiveFogOfWar(DatagramPacket packet) {
