@@ -1,6 +1,7 @@
 package dev;
 
 import java.awt.Polygon;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -13,7 +14,15 @@ public final class Visibility {
     private Visibility() {
     }
 
-    public static Polygon compute(float ox, float oy, float radius, List<? extends Obstacle> walls) {
+    public static Polygon compute(float ox, float oy, float radius, List<? extends Obstacle> allWalls) {
+        // Walls outside the view circle's bounding box can't affect the result
+        List<Obstacle> walls = new ArrayList<>();
+        for (Obstacle w : allWalls) {
+            if (w.getPosX() <= ox + radius && w.getPosX() + w.getWidth() >= ox - radius
+                    && w.getPosY() <= oy + radius && w.getPosY() + w.getHeight() >= oy - radius) {
+                walls.add(w);
+            }
+        }
         double[] angles = new double[UNIFORM_RAYS + walls.size() * 12];
         int n = 0;
         for (int i = 0; i < UNIFORM_RAYS; i++) angles[n++] = i * 2 * Math.PI / UNIFORM_RAYS - Math.PI;

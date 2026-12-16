@@ -7,7 +7,8 @@ import dev.network.UserBullet;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
-import java.awt.geom.Area;
+import java.awt.geom.Path2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -22,6 +23,8 @@ public final class GameRenderer {
     private static final float FOG_RADIUS = 300;
     // Field of view for the current frame; null when fog of war is off
     private static Polygon visible;
+    private static BufferedImage fogFalloff;
+    private static final Path2D.Float fogShape = new Path2D.Float();
     // Pre-cached colors — avoids per-frame allocations
     private static final Color BG_COLOR = new Color(30, 32, 36);
     private static final Color GRID_COLOR = new Color(45, 48, 54);
@@ -61,7 +64,7 @@ public final class GameRenderer {
     private static final Color CT_HUD = new Color(50, 120, 220);
     private static final Color FPS_COLOR = new Color(150, 150, 150);
     // Fog of war overlay color
-    private static final Color FOG_COLOR = new Color(10, 10, 15, 250);
+    private static final Color FOG_COLOR = new Color(10, 10, 15, 255);
     private static final Color FOG_CLEAR = new Color(10, 10, 15, 0);
     // Pre-cached fonts
     private static final Font FONT_NAME = new Font("SansSerif", Font.BOLD, 11);
@@ -404,19 +407,46 @@ public final class GameRenderer {
 
         float px = player.getPosX() + player.getWidth() / 2;
         float py = player.getPosY() + player.getHeight() / 2;
+        Object aa = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
-        // Soft falloff towards the edge of the view radius
-        g2.setPaint(new RadialGradientPaint(
-                px, py, FOG_RADIUS,
-                new float[]{0f, 0.65f, 1f},
-                new Color[]{FOG_CLEAR, FOG_CLEAR, FOG_COLOR}));
-        g2.fillRect(0, 0, w, h);
+        // Soft falloff towards the edge of the view radius (pre-rendered, a gradient paint is slow)
+        int r = (int) FOG_RADIUS;
+        g2.drawImage(fogFalloff(), (int) px - r, (int) py - r, null);
 
-        // Everything walls hide or beyond the radius is solid fog
-        Area fog = new Area(new Rectangle(0, 0, w, h));
-        fog.subtract(new Area(visible));
+        // Everything walls hide or beyond the radius is solid, opaque fog. Only the view's bounding box
+        // needs the expensive shape fill; the rest of the screen is plain rectangles.
+        Rectangle box = visible.getBounds().intersection(new Rectangle(0, 0, w, h));
         g2.setColor(FOG_COLOR);
-        g2.fill(fog);
+        g2.fillRect(0, 0, w, box.y);
+        g2.fillRect(0, box.y + box.height, w, h - box.y - box.height);
+        g2.fillRect(0, box.y, box.x, box.height);
+        g2.fillRect(box.x + box.width, box.y, w - box.x - box.width, box.height);
+        fogShape.reset();
+        fogShape.setWindingRule(Path2D.WIND_EVEN_ODD);
+        fogShape.append(box, false);
+        fogShape.append(visible, false);
+        Shape oldClip = g2.getClip();
+        g2.setClip(box);
+        g2.fill(fogShape);
+        g2.setClip(oldClip);
+
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
+    }
+
+    private static BufferedImage fogFalloff() {
+        if (fogFalloff == null) {
+            int r = (int) FOG_RADIUS;
+            BufferedImage img = new BufferedImage(r * 2, r * 2, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.setPaint(new RadialGradientPaint(r, r, FOG_RADIUS,
+                    new float[]{0f, 0.65f, 1f},
+                    new Color[]{FOG_CLEAR, FOG_CLEAR, FOG_COLOR}));
+            g.fillRect(0, 0, r * 2, r * 2);
+            g.dispose();
+            fogFalloff = img;
+        }
+        return fogFalloff;
     }
 
     // --- Private helpers ---
