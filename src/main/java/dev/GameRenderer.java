@@ -58,7 +58,8 @@ public final class GameRenderer {
     private static final Color CT_HUD = new Color(50, 120, 220);
     private static final Color FPS_COLOR = new Color(150, 150, 150);
     // Fog of war overlay color
-    private static final Color FOG_COLOR = new Color(10, 10, 15, 180);
+    private static final Color FOG_COLOR = new Color(10, 10, 15, 250);
+    private static final Color FOG_CLEAR = new Color(10, 10, 15, 0);
     // Pre-cached fonts
     private static final Font FONT_NAME = new Font("SansSerif", Font.BOLD, 11);
     private static final Font FONT_SCOREBOARD_HEADER = new Font("Monospaced", Font.BOLD, 13);
@@ -401,29 +402,13 @@ public final class GameRenderer {
         float px = player.getPosX() + player.getWidth() / 2;
         float py = player.getPosY() + player.getHeight() / 2;
 
-        // Draw dark overlay covering entire screen
-        g2.setColor(FOG_COLOR);
+        // Radial gradient: clear around the player, near-opaque at the radius edge.
+        // Entities beyond FOG_RADIUS are culled, so the opaque rim also hides their edges.
+        g2.setPaint(new RadialGradientPaint(
+                px, py, FOG_RADIUS,
+                new float[]{0f, 0.65f, 1f},
+                new Color[]{FOG_CLEAR, FOG_CLEAR, FOG_COLOR}));
         g2.fillRect(0, 0, w, h);
-
-        // Cut out a circle around the player (draw background color to "erase" fog)
-        g2.setColor(BG_COLOR);
-        g2.fillOval(
-                (int) (px - FOG_RADIUS), (int) (py - FOG_RADIUS),
-                (int) (FOG_RADIUS * 2), (int) (FOG_RADIUS * 2)
-        );
-
-        // Also cut out circles around visible remote players
-        for (User user : client.getUsers().values()) {
-            if (user.getId() == client.getMyId()) continue;
-            float cx = user.getPosX() + player.getWidth() / 2;
-            float cy = user.getPosY() + player.getHeight() / 2;
-            if (distSq(px, py, cx, cy) <= FOG_RADIUS_SQ) {
-                g2.fillOval(
-                        (int) (cx - FOG_RADIUS), (int) (cy - FOG_RADIUS),
-                        (int) (FOG_RADIUS * 2), (int) (FOG_RADIUS * 2)
-                );
-            }
-        }
     }
 
     // --- Private helpers ---
