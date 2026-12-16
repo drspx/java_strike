@@ -7,6 +7,8 @@ import dev.network.UserBullet;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
+import java.awt.geom.Area;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
@@ -18,7 +20,8 @@ public final class GameRenderer {
     private static final int GUN_LENGTH = 14;
     // Fog of war visibility radius
     private static final float FOG_RADIUS = 300;
-    private static final float FOG_RADIUS_SQ = FOG_RADIUS * FOG_RADIUS;
+    // Field of view for the current frame; null when fog of war is off
+    private static Polygon visible;
     // Pre-cached colors — avoids per-frame allocations
     private static final Color BG_COLOR = new Color(30, 32, 36);
     private static final Color GRID_COLOR = new Color(45, 48, 54);
@@ -134,16 +137,12 @@ public final class GameRenderer {
 
     public static byte drawRemotePlayers(Graphics2D g2, Client client, Player player, GameMode gameMode) {
         byte myTeam = -1;
-        boolean fogEnabled = client.isFogOfWarEnabled();
-        float px = player.getPosX() + player.getWidth() / 2;
-        float py = player.getPosY() + player.getHeight() / 2;
-
         for (User user : client.getUsers().values()) {
             if (user.getId() != client.getMyId()) {
                 if (!user.isDead) {
                     float cx = user.getPosX() + player.getWidth() / 2;
                     float cy = user.getPosY() + player.getHeight() / 2;
-                    if (!fogEnabled || distSq(px, py, cx, cy) <= FOG_RADIUS_SQ) {
+                    if (canSee(cx, cy)) {
                         drawPlayerFigure(g2, cx, cy, 0, getTeamColor(user.team, false, gameMode), false);
                         // Username
                         g2.setFont(FONT_NAME);
@@ -158,7 +157,7 @@ public final class GameRenderer {
                 } else {
                     float cx = user.getPosX() + player.getWidth() / 2;
                     float cy = user.getPosY() + player.getHeight() / 2;
-                    if (!fogEnabled || distSq(px, py, cx, cy) <= FOG_RADIUS_SQ) {
+                    if (canSee(cx, cy)) {
                         drawDeadUser(g2, user, player);
                     }
                 }
@@ -202,16 +201,11 @@ public final class GameRenderer {
     // --- Obstacles ---
 
     public static void drawObstacles(Graphics2D g2, List<Obstacle> obstacles,
-                                     List<MovingObstacle> movingObstacles,
-                                     Client client, Player player) {
-        boolean fogEnabled = client.isFogOfWarEnabled();
-        float px = player.getPosX() + player.getWidth() / 2;
-        float py = player.getPosY() + player.getHeight() / 2;
-
+                                     List<MovingObstacle> movingObstacles) {
         for (Obstacle obs : obstacles) {
             int ox = (int) obs.getPosX(), oy = (int) obs.getPosY();
             int ow = (int) obs.getWidth(), oh = (int) obs.getHeight();
-            // Static obstacles always visible
+            if (visible != null && !visible.intersects(ox - 2, oy - 2, ow + 4, oh + 4)) continue;
             g2.setColor(OBS_FILL);
             g2.fillRect(ox, oy, ow, oh);
             g2.setColor(OBS_BORDER);
@@ -219,32 +213,24 @@ public final class GameRenderer {
         }
 
         for (MovingObstacle mo : movingObstacles) {
-            float mx = mo.getPosX() + mo.getWidth() / 2;
-            float my = mo.getPosY() + mo.getHeight() / 2;
-            if (!fogEnabled || distSq(px, py, mx, my) <= FOG_RADIUS_SQ) {
-                int mxx = (int) mo.getPosX(), myy = (int) mo.getPosY();
-                int mw = (int) mo.getWidth(), mh = (int) mo.getHeight();
-                g2.setColor(MOB_FILL);
-                g2.fillRect(mxx, myy, mw, mh);
-                g2.setColor(MOB_BORDER);
-                g2.drawRect(mxx, myy, mw, mh);
-            }
+            int mxx = (int) mo.getPosX(), myy = (int) mo.getPosY();
+            int mw = (int) mo.getWidth(), mh = (int) mo.getHeight();
+            if (visible != null && !visible.intersects(mxx - 2, myy - 2, mw + 4, mh + 4)) continue;
+            g2.setColor(MOB_FILL);
+            g2.fillRect(mxx, myy, mw, mh);
+            g2.setColor(MOB_BORDER);
+            g2.drawRect(mxx, myy, mw, mh);
         }
     }
 
     // --- Bullets ---
 
-    public static void drawBullets(Graphics2D g2, Collection<UserBullet> bulletQueue,
-                                   Client client, Player player) {
-        boolean fogEnabled = client.isFogOfWarEnabled();
-        float px = player.getPosX() + player.getWidth() / 2;
-        float py = player.getPosY() + player.getHeight() / 2;
-
+    public static void drawBullets(Graphics2D g2, Collection<UserBullet> bulletQueue) {
         Iterator<UserBullet> it = bulletQueue.iterator();
         g2.setColor(BULLET_CORE);
         while (it.hasNext()) {
             UserBullet b = it.next();
-            if (!fogEnabled || distSq(px, py, b.getPosX() + 2.5f, b.getPosY() + 2.5f) <= FOG_RADIUS_SQ) {
+            if (canSee(b.getPosX() + 2.5f, b.getPosY() + 2.5f)) {
                 b.hasBeenDrawn();
                 g2.fillRect((int) b.getPosX(), (int) b.getPosY(), 5, 5);
             }
@@ -394,30 +380,46 @@ public final class GameRenderer {
         g2.drawString("FPS " + fps, Launcher.width - 60, Launcher.height - 10);
     }
 
-    // --- Fog of war overlay ---
+    // --- Fog of war ---
+
+    /** Recomputes what the local player can see this frame. Call once per frame before drawing the world. */
+    public static void updateVisibility(Client client, Player player, List<Obstacle> obstacles,
+                                        List<MovingObstacle> movingObstacles) {
+        if (!client.isFogOfWarEnabled()) {
+            visible = null;
+            return;
+        }
+        List<Obstacle> walls = new ArrayList<>(obstacles);
+        walls.addAll(movingObstacles);
+        visible = Visibility.compute(player.getPosX() + player.getWidth() / 2,
+                player.getPosY() + player.getHeight() / 2, FOG_RADIUS, walls);
+    }
+
+    private static boolean canSee(float x, float y) {
+        return visible == null || visible.contains(x, y);
+    }
 
     public static void drawFogOverlay(Graphics2D g2, Client client, Player player, int w, int h) {
-        if (!client.isFogOfWarEnabled()) return;
+        if (visible == null) return;
 
         float px = player.getPosX() + player.getWidth() / 2;
         float py = player.getPosY() + player.getHeight() / 2;
 
-        // Radial gradient: clear around the player, near-opaque at the radius edge.
-        // Entities beyond FOG_RADIUS are culled, so the opaque rim also hides their edges.
+        // Soft falloff towards the edge of the view radius
         g2.setPaint(new RadialGradientPaint(
                 px, py, FOG_RADIUS,
                 new float[]{0f, 0.65f, 1f},
                 new Color[]{FOG_CLEAR, FOG_CLEAR, FOG_COLOR}));
         g2.fillRect(0, 0, w, h);
+
+        // Everything walls hide or beyond the radius is solid fog
+        Area fog = new Area(new Rectangle(0, 0, w, h));
+        fog.subtract(new Area(visible));
+        g2.setColor(FOG_COLOR);
+        g2.fill(fog);
     }
 
     // --- Private helpers ---
-
-    private static float distSq(float x1, float y1, float x2, float y2) {
-        float dx = x2 - x1;
-        float dy = y2 - y1;
-        return dx * dx + dy * dy;
-    }
 
     private static Color getTeamColor(byte team, boolean isLocal, GameMode gameMode) {
         if (gameMode != GameMode.BOMB_DEFUSAL) return isLocal ? PLAYER_GREEN : PLAYER_GRAY;
