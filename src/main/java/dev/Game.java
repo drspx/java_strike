@@ -51,6 +51,7 @@ public class Game implements Runnable {
     private String roundResultMessage = "";
     private boolean bombRoundStarted = false;
     private byte myTeam = -1;
+    private BotController bots;
     private List<Obstacle> obstacles = new ArrayList<>();
     private List<MovingObstacle> movingObstacles = new ArrayList<>();
 
@@ -105,14 +106,16 @@ public class Game implements Runnable {
 
         netInit(host);
 
-        if (isServer && gameMode == GameMode.BOMB_DEFUSAL) {
-            server.setBombActionListener((playerId, action) -> {
+        if (isServer) {
+            Server.BombActionListener bombListener = (playerId, action) -> {
                 if (action == 0) {
                     GameLogic.handlePlantRequest(playerId, server, bombState, roundOver);
                 } else if (action == 1) {
                     GameLogic.handleDefuseRequest(playerId, server, bombState, roundOver);
                 }
-            });
+            };
+            if (gameMode == GameMode.BOMB_DEFUSAL) server.setBombActionListener(bombListener);
+            bots = new BotController(obstacles, movingObstacles, bombListener);
         }
 
         display = new Display(title, width, height);
@@ -162,7 +165,13 @@ public class Game implements Runnable {
             server.toggleFogOfWar();
         }
 
+        if (isServer && display.getKeyboard().botSpawn) {
+            display.getKeyboard().botSpawn = false;
+            bots.addBot(server);
+        }
+
         if (isServer) {
+            bots.tick(server, bombState, gameMode, roundOver);
             for (int i = 1; i < 5; i++) {
                 GameLogic.checkObjectCollision(server, obstacles, movingObstacles);
             }

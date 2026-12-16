@@ -1,6 +1,7 @@
 package dev.network;
 
 import dev.BombState;
+import dev.Bullet;
 import dev.Game;
 
 import java.io.IOException;
@@ -69,7 +70,7 @@ public class Server {
         }
 
         for (User u : clients) {
-            if (u.getAddress().equals(packet.getAddress())) {
+            if (packet.getAddress().equals(u.getAddress())) {
 
                 u.setPosX(x);
                 u.setPosY(y);
@@ -95,13 +96,7 @@ public class Server {
             for (int j = 0; j < clients.size(); j++) {
                 data[0] = 3;
                 data[1] = copy.get(i).getId();
-                DatagramPacket packet = new DatagramPacket(data, data.length,
-                        clients.get(j).getAddress(), clients.get(j).getPort());
-                try {
-                    udpSocket.send(packet);
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
+                sendTo(clients.get(j), data);
             }
         }
     }
@@ -131,12 +126,7 @@ public class Server {
         }
 
         for (User user : clients) {
-            DatagramPacket packet = new DatagramPacket(data, data.length, user.getAddress(), user.getPort());
-            try {
-                udpSocket.send(packet);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            sendTo(user, data);
         }
     }
 
@@ -162,7 +152,7 @@ public class Server {
                         udpSocket.receive(packet);
                         boolean clientAlreadyExist = false;
                         for (User client : clients) {
-                            if (client.getAddress().equals(packet.getAddress())) {
+                            if (packet.getAddress().equals(client.getAddress())) {
                                 clientAlreadyExist = true;
                                 break;
                             }
@@ -204,7 +194,7 @@ public class Server {
     private void sendId(DatagramPacket packet) {
         byte[] data = packet.getData();
         for (User u : clients) {
-            if (u.getAddress().equals(packet.getAddress())) {
+            if (packet.getAddress().equals(u.getAddress())) {
                 data[1] = u.getId();
                 break;
             }
@@ -225,7 +215,7 @@ public class Server {
         System.out.println("receive bullet:" + posX + ":" + posY + "-" + vecX + ":" + vecY);
 
         for (User u : clients) {
-            if (u.getAddress().equals(packet.getAddress())) {
+            if (packet.getAddress().equals(u.getAddress())) {
                 userBullets.add(new UserBullet(posX, posY).addVectors(vecX, vecY).addUserId(u.getId()));
                 break;
             }
@@ -242,7 +232,7 @@ public class Server {
         int action = data[1]; // 0=plant, 1=defuse
         // Find which user sent this
         for (User u : clients) {
-            if (u.getAddress().equals(packet.getAddress()) && u.getPort() == packet.getPort()) {
+            if (packet.getAddress().equals(u.getAddress()) && u.getPort() == packet.getPort()) {
                 if (bombActionListener != null) {
                     bombActionListener.onBombAction(u.getId(), action);
                 }
@@ -332,11 +322,7 @@ public class Server {
         data[12] = (byte) bomb.getPlantProgress();
         data[13] = (byte) bomb.getDefuseProgress();
         for (User client : clients) {
-            try {
-                udpSocket.send(new DatagramPacket(data, data.length, client.getAddress(), client.getPort()));
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            sendTo(client, data);
         }
     }
 
@@ -347,11 +333,7 @@ public class Server {
         data[2] = (byte) tWins;
         data[3] = (byte) ctWins;
         for (User client : clients) {
-            try {
-                udpSocket.send(new DatagramPacket(data, data.length, client.getAddress(), client.getPort()));
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            sendTo(client, data);
         }
     }
 
@@ -362,12 +344,7 @@ public class Server {
         data[2] = (byte) (remainingSeconds & 0xFF);
         data[3] = (byte) (matchOver ? 1 : 0);
         for (User client : clients) {
-            DatagramPacket packet = new DatagramPacket(data, data.length, client.getAddress(), client.getPort());
-            try {
-                udpSocket.send(packet);
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            sendTo(client, data);
         }
     }
 
@@ -380,13 +357,7 @@ public class Server {
             clients.get(i).isDead = false;
 
 
-            DatagramPacket datagramPacket = new DatagramPacket(data, data.length, clients.get(i).getAddress(), clients.get(i).getPort());
-            try {
-                udpSocket.send(datagramPacket);
-                System.out.println("Restart message sent" + datagramPacket.getAddress());
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            sendTo(clients.get(i), data);
         }
         Game.getInstance().getDisplay().getKeyboard().restart = false;
 
@@ -411,11 +382,36 @@ public class Server {
         data[0] = PACKET_FOG_OF_WAR;
         data[1] = (byte) (fogOfWarEnabled ? 1 : 0);
         for (User client : clients) {
-            try {
-                udpSocket.send(new DatagramPacket(data, data.length, client.getAddress(), client.getPort()));
-            } catch (IOException e) {
-                e.printStackTrace();            }
+            sendTo(client, data);
         }
+    }
+
+    // Bots have no socket, so they are skipped
+    private void sendTo(User user, byte[] data) {
+        if (user.isBot) return;
+        try {
+            udpSocket.send(new DatagramPacket(data, data.length, user.getAddress(), user.getPort()));
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public User addBot(String name, float x, float y) {
+        User bot = new User(null, name, idIncrementer++, x, y);
+        bot.isBot = true;
+        clients.add(bot);
+        return bot;
+    }
+
+    public void fireBullet(User shooter, Bullet b) {
+        userBullets.add(new UserBullet(b.getPosX(), b.getPosY())
+                .addVectors(b.getVecX(), b.getVecY()).addUserId(shooter.getId()));
+        broadCastBullets();
+    }
+
+    public void broadcastBot(User bot) {
+        bot.confirmAlive();
+        broadcastPosition(bot, bot.getPosX(), bot.getPosY(), bot.getUsername());
     }
 
     public interface BombActionListener {

@@ -11,6 +11,7 @@ public class User extends Entity {
     public int deaths = 0;
     public byte team = -1; // -1=none, 0=T, 1=CT
     public boolean hasBomb = false;
+    public boolean isBot = false;
     //Server side
     private InetAddress address;
     private int port;

@@ -31,6 +31,7 @@ java -jar java_strike.jar
 | **Mouse** | Sigte |
 | **Left Click** | Skyd |
 | **Space** | Interaktion (bombefjernelse) |
+| **B** | Tilføj en bot (kun host) |
 | **R** | Restart match |
 | **ESC** | Afslut |
 
