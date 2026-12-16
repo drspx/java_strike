@@ -12,6 +12,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BotControllerTest {
 
+    private final java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(1000);
+
+    @org.junit.jupiter.api.BeforeEach
+    void fakeClock() {
+        Weapon.clock = now::get;
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void realClock() {
+        Weapon.clock = System::currentTimeMillis;
+    }
+
+
     @Test
     void botsMoveAndNeverEnterWalls() {
         List<Obstacle> obstacles = new ArrayList<>();
@@ -26,6 +39,7 @@ class BotControllerTest {
 
         float travelled = 0;
         for (int tick = 0; tick < 1200; tick++) {
+            now.addAndGet(16);
             moving.forEach(MovingObstacle::tick);
             for (int i = 0; i < 4; i++) GameLogic.checkObjectCollision(server, obstacles, moving);
             controller.tick(server, null, GameMode.DEATHMATCH, false);
@@ -57,6 +71,7 @@ class BotControllerTest {
         server.getUsers().get(1).setPosY(300);
 
         for (int tick = 0; tick < 600 && server.getUsers().stream().noneMatch(u -> u.kills > 0); tick++) {
+            now.addAndGet(16);
             for (int i = 0; i < 4; i++) GameLogic.checkObjectCollision(server, obstacles, moving);
             controller.tick(server, null, GameMode.DEATHMATCH, false);
         }

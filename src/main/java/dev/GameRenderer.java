@@ -377,6 +377,23 @@ public final class GameRenderer {
         }
     }
 
+    public static void drawAmmo(Graphics2D g2, Weapon weapon) {
+        int x = Launcher.width - 170, y = Launcher.height - 60;
+        g2.setColor(HUD_BG);
+        g2.fillRect(x, y, 150, 44);
+        g2.setFont(FONT_SCOREBOARD_HEADER);
+        if (weapon.isReloading()) {
+            g2.setColor(Color.ORANGE);
+            g2.drawString("RELOADING", x + 8, y + 18);
+            g2.fillRect(x + 8, y + 26, (int) (134 * weapon.getReloadProgress()), 8);
+        } else {
+            int ammo = weapon.getAmmo();
+            g2.setColor(ammo <= 3 ? new Color(255, 100, 100) : Color.WHITE);
+            g2.drawString("AMMO " + ammo + " / " + Weapon.MAGAZINE_SIZE, x + 8, y + 18);
+            if (ammo <= 3) g2.drawString("Press R to reload", x + 8, y + 36);
+        }
+    }
+
     public static void drawFPS(Graphics2D g2, int fps) {
         g2.setFont(FONT_FPS);
         g2.setColor(FPS_COLOR);

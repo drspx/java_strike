@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static dev.network.NetValues.PACKET_FOG_OF_WAR;
+import static dev.network.NetValues.PACKET_RELOAD;
 import static dev.network.NetValues.PACKET_TELEPORT;
 import static dev.network.NetValues.TELEPORT_GRACE_MS;
 import static dev.network.NetValues.TIMEOUT;
@@ -182,6 +183,11 @@ public class Server {
                             case 11:
                                 handleBombAction(packet);
                                 break;
+                            case PACKET_RELOAD:
+                                for (User u : clients) {
+                                    if (packet.getAddress().equals(u.getAddress())) u.weapon.startReload();
+                                }
+                                break;
 
                         }
                         if (!clientAlreadyExist) newUser(packet);
@@ -224,6 +230,7 @@ public class Server {
 
         for (User u : clients) {
             if (packet.getAddress().equals(u.getAddress())) {
+                if (u.isDead || !u.weapon.tryFire()) return; // dead, empty, reloading or too fast
                 userBullets.add(new UserBullet(posX, posY).addVectors(vecX, vecY).addUserId(u.getId()));
                 break;
             }
@@ -363,6 +370,7 @@ public class Server {
         for (int i = 0; i < clients.size(); i++) {
 
             clients.get(i).isDead = false;
+            clients.get(i).weapon.refill();
 
 
             sendTo(clients.get(i), data);
@@ -424,10 +432,12 @@ public class Server {
         return bot;
     }
 
-    public void fireBullet(User shooter, Bullet b) {
+    public boolean fireBullet(User shooter, Bullet b) {
+        if (shooter.isDead || !shooter.weapon.tryFire()) return false;
         userBullets.add(new UserBullet(b.getPosX(), b.getPosY())
                 .addVectors(b.getVecX(), b.getVecY()).addUserId(shooter.getId()));
         broadCastBullets();
+        return true;
     }
 
     public void broadcastBot(User bot) {

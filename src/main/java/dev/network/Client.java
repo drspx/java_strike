@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import static dev.network.NetValues.PACKET_FOG_OF_WAR;
+import static dev.network.NetValues.PACKET_RELOAD;
 import static dev.network.NetValues.PACKET_TELEPORT;
 import static dev.network.NetValues.TIMEOUT;
 
@@ -202,6 +203,7 @@ public class Client {
         Player p = Game.getInstance().getPlayer();
         p.setPosX(ByteBuffer.wrap(data, 1, 4).getFloat());
         p.setPosY(ByteBuffer.wrap(data, 5, 4).getFloat());
+        Game.getInstance().getWeapon().refill();
         p.isDead = false; // the server only teleports living players (round start / respawn)
     }
 
@@ -216,6 +218,7 @@ public class Client {
 
     private void restartGame(DatagramPacket packet) {
         Game.getInstance().getPlayer().isDead = false;
+        Game.getInstance().getWeapon().refill();
         matchOver = false;
         remainingSeconds = 60;
     }
@@ -237,6 +240,14 @@ public class Client {
         float x = ByteBuffer.wrap(data, 2, 4).getFloat();
         float y = ByteBuffer.wrap(data, 6, 4).getFloat();
         bulletQueue.add(new UserBullet(x, y).addUserId(data[1]));
+    }
+
+    public void sendReload() {
+        try {
+            udpSocket.send(new DatagramPacket(new byte[]{PACKET_RELOAD}, 1));
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     public void sendBullet(Bullet b) {

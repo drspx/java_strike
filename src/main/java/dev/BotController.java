@@ -75,8 +75,7 @@ public class BotController {
 
         if (st.cooldown > 0) st.cooldown--;
         if (target != null && st.cooldown == 0) {
-            shoot(server, me, target);
-            st.cooldown = 25 + rnd.nextInt(25);
+            if (shoot(server, me, target)) st.cooldown = 25 + rnd.nextInt(25);
         }
 
         float[] goal = null;
@@ -163,13 +162,13 @@ public class BotController {
         return best;
     }
 
-    private void shoot(Server server, User me, User target) {
+    private boolean shoot(Server server, User me, User target) {
         float cx = target.getPosX() + Player.width / 2;
         float cy = target.getPosY() + Player.height / 2;
         double angle = Math.atan2(cy - me.getPosY(), cx - me.getPosX()) + (rnd.nextFloat() * 2 - 1) * AIM_ERROR;
         int aimX = (int) (me.getPosX() + Math.cos(angle) * 100);
         int aimY = (int) (me.getPosY() + Math.sin(angle) * 100);
-        server.fireBullet(me, new Bullet(new Player(me.getPosX(), me.getPosY()), aimX, aimY));
+        return server.fireBullet(me, new Bullet(new Player(me.getPosX(), me.getPosY()), aimX, aimY));
     }
 
     // --- Movement ---
